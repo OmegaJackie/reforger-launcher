@@ -36,6 +36,8 @@ public class Launch
     readonly Dictionary<int, ServerInfo> info = new();
     public Launch(App app) { this.app = app; }
 
+    public static string ArgOf(string cl, string name) => Arg(cl, name);
+
     static string Arg(string cl, string name)
     {
         var m = Regex.Match(cl, $@"\s-{name}\s+(?:""([^""]+)""|(\S+))");
@@ -178,6 +180,8 @@ public class Launch
 
     // Test hook: when set, StartServer calls it instead of starting the server.
     public Func<ProcessStartInfo, Process> StartServerHook;
+    // Called with the profile folder a server or the game is about to use (MainForm backs it up first).
+    public Action<string> BeforeStart;
 
     // The dedicated server with a config and no window of its own: the launcher's Console tab shows its log and talks to
     // it over RCON. The same options as start-server.bat; the launcher does the restarting.
@@ -186,6 +190,7 @@ public class Launch
         var psi = new ProcessStartInfo(Path.Combine(app.ServerDir, "ArmaReforgerServer.exe")) { WorkingDirectory = app.ServerDir, UseShellExecute = false, CreateNoWindow = true };
         foreach (var a in new[] { "-config", configPath, "-profile", Path.Combine(app.Root, "profile"), "-addonDownloadDir", app.Root, "-maxFPS", "60", "-logStats", "60000", "-backendlog", "-nothrow" })
             psi.ArgumentList.Add(a);
+        BeforeStart?.Invoke(Path.Combine(app.Root, "profile"));
         return StartServerHook != null ? StartServerHook(psi) : Process.Start(psi);
     }
 
@@ -242,9 +247,13 @@ public class Launch
     }
 
     // A PLAY test server: no window either; the Console tab shows its log.
-    public void StartLocalServer(List<string> args) =>
+    public void StartLocalServer(List<string> args)
+    {
+        int i = args.IndexOf("-profile");
+        if (i >= 0 && i + 1 < args.Count) BeforeStart?.Invoke(args[i + 1]);
         Process.Start(new ProcessStartInfo(Path.Combine(app.ServerDir, "ArmaReforgerServer.exe"), Native.JoinArgs(args))
         { WorkingDirectory = app.ServerDir, UseShellExecute = false, CreateNoWindow = true });
+    }
 
     // Where the game hosts a scenario it runs itself (PLAY single-player / PLAY SOLO): it listens on 0.0.0.0:2001 unless
     // given -addr, and can't start at all ("Unable to start replication") when a server already has that port. -bindPort
@@ -362,6 +371,9 @@ public class Launch
         var all = (arguments ?? Enumerable.Empty<string>()).Concat(app.Data.AdvancedArgs()).Where(a => !string.IsNullOrEmpty(a)).ToList();
         if (StartGameHook != null) { StartGameHook(all); return true; }
         if (!EnsureSteam(status)) return false;
+        int pi = all.IndexOf("-profile");
+        var profile = pi >= 0 && pi + 1 < all.Count ? all[pi + 1] : app.DocsDir;
+        if (!string.IsNullOrEmpty(profile)) BeforeStart?.Invoke(profile);
         Process.Start(new ProcessStartInfo(Path.Combine(app.GameDir, "ArmaReforgerSteam.exe"), Native.JoinArgs(all)) { WorkingDirectory = app.GameDir, UseShellExecute = false });
         AfterGameStart?.Invoke();
         return true;

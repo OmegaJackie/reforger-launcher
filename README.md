@@ -8,6 +8,7 @@ on [A3Launcher](https://a3launcher.com) and it uses Arma Reforger's own UI colou
 - browses every scenario on your PC, and plays, hosts or joins it
 - edits the game's own mod presets, the lists in its in-game mod manager
 - runs your dedicated server inside the launcher, with its live log, players and an RCON console
+- backs up every server's and the game's profile (saves, campaigns, mod data) and puts chosen parts back
 
 ![Server configs](docs/server-configs.png)
 
@@ -106,6 +107,20 @@ the background; the Console picks it up again next time.
 > Reforger's `#restart` starts the scenario over as a **new playthrough**. It saves first but doesn't continue that
 > save. To restart and keep the progress, use RESTART, which restarts the server and continues the save when the config
 > has *continue from last save* on.
+
+**Backups** (on the Console, and on Advanced) keeps copies of everything in a profile's data folder, whatever wrote
+it: the game's saves, Freedom Fighters and other mods' campaigns, and every mod's saves, settings and loadouts. It
+covers the launcher's server profile, PLAY tests, the game's own profile and any server running on the PC.
+
+- **When:** before the launcher starts a server, a PLAY test or the game; when one stops (or crashes); and while one
+  runs, every 30 minutes (settable) at a moment nothing has been written for 20 s. A backup that catches a file
+  changing is thrown away and tried again, so none holds a half-written save.
+- **Space:** each file is stored once (`<profile>\backup\auto`), so a backup takes only what changed. Single files
+  over 64 MB and top-level folders over 512 MB (trace logs, caches) are left out.
+- **Kept:** the newest 48 and the newest of each of the last 30 days, per profile.
+- **Restore:** pick a backup and tick the parts to put back (each campaign, each scenario's saves, game settings, each
+  mod's folder); it shows which ones differ from now. It makes a backup first, kept for good, so a restore can be
+  undone. *Save as zip* exports a whole backup.
 
 **Advanced** holds the game's launch options (window, max FPS, no sound, extra parameters), which PLAY, JOIN and
 *open game* use, and the folders in use.

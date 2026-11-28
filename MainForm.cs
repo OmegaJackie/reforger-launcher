@@ -36,6 +36,7 @@ public partial class MainForm : Form
     {
         App = app;
         Launch = new Launch(app);
+        Launch.BeforeStart = root => BackupSaves(root, "start");
         Launch.AfterGameStart = () => { if (App.Data.Advanced.Minimize) WindowState = FormWindowState.Minimized; };
         App.Web.OnLookup = g => { Status.Text = $"Looking up {g} on the workshop..."; Application.DoEvents(); };
         Ui.Owner = this;
@@ -528,6 +529,7 @@ public partial class MainForm : Form
     {
         var procs = Launch.Servers();
         UpdateConsoleProc(procs);
+        try { WatchProfiles(procs); } catch (Exception ex) { Status.Text = "Backups: " + ex.Message; }
         // "stop server" is dimmed while nothing runs (a disabled label is near invisible on the dark).
         serverRunning = procs.Count > 0;
         stopLink.ForeColor = Theme.C(serverRunning ? "Link" : "Dim");
@@ -629,6 +631,7 @@ public partial class MainForm : Form
             Status.Text = $"Started {item.Name} inside the launcher.";
             return;
         }
+        BackupSaves(LauncherProfile, "start");
         // start-server.bat uses SERVER_DIR when it doesn't set its own (the shipped one doesn't): the server found here.
         Environment.SetEnvironmentVariable("SERVER_DIR", App.ServerDir);
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(bat, item.Name) { WorkingDirectory = App.Root, UseShellExecute = true });

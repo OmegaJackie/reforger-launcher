@@ -4,8 +4,8 @@ namespace ReforgerLauncher;
 // in each row's tooltip.
 public partial class MainForm
 {
-    CheckBox advWindow, advNoSound, advMinimize, advInApp;
-    NumericUpDown advMaxFps;
+    CheckBox advWindow, advNoSound, advMinimize, advInApp, advBackups;
+    NumericUpDown advMaxFps, advBackupMinutes;
     TextBox advExtra;
     Label advPreview;
     bool advLoading;
@@ -48,6 +48,16 @@ public partial class MainForm
         advInApp = Check("Run the server inside the launcher", a.ServerInApp);
         Row("Server", "On: START SERVER runs the dedicated server without a window of its own; the Console tab shows its log, players and RCON, " +
             "and the launcher restarts it if it stops by itself.\n\nOff: start-server.bat runs it in its own console window, as before.", advInApp);
+        advBackups = Check("Back up profiles", a.Backups);
+        advBackupMinutes = new NumericUpDown { Minimum = 5, Maximum = 720, Increment = 5, Width = 70, Value = Math.Clamp(a.BackupMinutes, 5, 720), Margin = new Padding(16, 3, 3, 3) };
+        advBackupMinutes.ValueChanged += (s, e) => Ui.Safe(ReadAdvanced);
+        var backupFolder = Ui.NewButton("Backups...", ShowBackupsDialog);
+        backupFolder.Margin = new Padding(12, 2, 3, 2);
+        Row("Backups", "Backs up everything the servers and the game keep in their profiles - game saves, Freedom Fighters and other " +
+            "campaigns, every mod's saves, settings and loadouts - before the launcher starts one, when it stops, and while it runs every this " +
+            "many minutes, at a moment nothing is being saved. Files stored once, so a backup takes only what changed.\n\n" +
+            $"Kept per profile: the newest {SaveBackups.KeepRecent}, plus the newest of each of the last {SaveBackups.KeepDays} days, in <profile>\\backup\\auto. " +
+            "Not included: single files over 64 MB and top-level folders over 512 MB (trace logs, caches). BACKUPS on the Console lists and restores them.", advBackups, advBackupMinutes, Ui.NewLabel("min while it runs", 0, "dim"), backupFolder);
         AddSection(grid, "COMMAND LINE");
         advPreview = Ui.NewLabel("", 900, "label"); advPreview.Font = new Font("Consolas", 9f);
         Row("Game", "What starts the game, plus what PLAY / JOIN add (-client -addr ... -addons ...).", advPreview);
@@ -76,6 +86,8 @@ public partial class MainForm
         a.Extra = advExtra.Text.Trim();
         a.Minimize = advMinimize.Checked;
         a.ServerInApp = advInApp.Checked;
+        a.Backups = advBackups.Checked;
+        a.BackupMinutes = (int)advBackupMinutes.Value;
         SaveData();
         UpdateAdvancedPreview();
     }

@@ -103,12 +103,15 @@ public partial class MainForm
         conStart.Font = new Font("Segoe UI Semibold", 10.5f);
         conRestart = Big("Restart", () => RestartConsoleServer(), 110);
         conStop = Big("Stop", () => StopConsoleServer(true), 100);
+        conBackups = Big("Backups", ShowBackupsDialog, 110);
+        Tips.Set(conBackups, "Backups of everything the servers and the game keep in their profiles (game saves, campaigns, mod data): made before one starts, " +
+            "when it stops, and while it runs. Puts chosen parts back.");
         Tips.Set(conConfig, "The server config START SERVER runs.");
         Tips.Set(conStart, "Starts the dedicated server with this config, inside the launcher (no window of its own).");
         Tips.Set(conRestart, "Stops the server cleanly (it saves first) and starts it again with its config - picks up config changes.");
         Tips.Set(conStop, "Stops the server cleanly: RCON #shutdown (or Ctrl+C without RCON), which saves its progress first.");
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, Padding = new Padding(0, 10, 0, 0) };
-        buttons.Controls.AddRange(new Control[] { conConfig, conStart, conRestart, conStop });
+        buttons.Controls.AddRange(new Control[] { conConfig, conStart, conRestart, conStop, conBackups });
         header.Controls.Add(buttons);
         header.Controls.Add(subFlow);
         header.Controls.Add(conTitle);
@@ -391,6 +394,7 @@ public partial class MainForm
                 restartAt = DateTime.Now.AddSeconds(15);
             }
             else AddNote($"The server stopped by itself (exit code {code})" + (autoRestarts.Count >= 3 ? " for the third time in 10 minutes, so it isn't started again." : "."));
+            BackupSaves(LauncherProfile, stoppingOwned ? "stop" : "crash");
             ownedProc = null;
             stoppingOwned = false;
             CloseRcon();

@@ -43,6 +43,10 @@ public class AdvancedOptions
     public bool ServerInApp { get; set; } = true;
     // The launcher starts its server again when it stops by itself (as start-server.bat does).
     public bool AutoRestart { get; set; } = true;
+    // Profile backups (Backups.cs): before a server or the game starts, when it stops, and while it runs every
+    // BackupMinutes at a quiet moment.
+    public bool Backups { get; set; } = true;
+    public int BackupMinutes { get; set; } = 30;
 }
 
 public class LauncherStore
